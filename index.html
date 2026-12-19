@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Air conductor</title>
-<meta name="claude:search" content="Air conductor is a music game where you conduct a synthesized orchestra playing Beethoven's Ode to Joy. Beat time with your hand in front of the camera, or drag a finger on the screen, and the orchestra follows your tempo and loudness. It shows a dark concert hall with an orchestra seating plan that lights up as each section plays. Also known as a virtual conductor, motion-controlled symphony or conducting simulator.">
+<meta name="claude:search" content="Air conductor is a music game where you conduct a sampled orchestra playing Beethoven's Ode to Joy. Beat time with your hands in front of the camera, or drag a finger on the screen, and each section of the orchestra follows your tempo, loudness, cues, cut-offs and holds. It shows a dark concert hall with an orchestra seating plan that lights up as each section plays. Also known as a virtual conductor, motion-controlled symphony or conducting simulator.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,6 +53,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
 #dyn{left:clamp(16px,3vw,40px);bottom:clamp(14px,3vh,30px)}
 #mark{font:italic 700 clamp(44px,8vw,104px)/.9 var(--display);color:var(--lamp);min-width:1.6em}
 #hint{left:50%;top:17%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;font:italic 500 clamp(16px,2.3vw,28px)/1.25 var(--display);text-wrap:balance;transition:opacity .35s}
+@media (min-aspect-ratio:1/1){#hint{top:clamp(14px,3vh,32px);max-width:42%}}
 </style>
 <div class="hud" id="piece">
   <div class="eyebrow">Beethoven · Symphony No. 9</div>
@@ -63,25 +64,25 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
 <div class="hud" id="tempo">
   <div class="eyebrow">Tempo</div>
   <div id="bpm"><span id="bpmn">108</span> <small>bpm</small></div>
-  <div id="term">Moderato</div>
+  <div id="term">Moderato · legato</div>
   <button id="menu" type="button">Menu</button>
 </div>
 <div class="hud" id="dyn">
-  <div class="eyebrow">Loudness</div>
+  <div class="eyebrow" id="dynwho">Everyone</div>
   <div id="mark">mp</div>
 </div>
 <div class="hud" id="hint" aria-live="polite"></div>
 
 <style>
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(17,11,20,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
-#card{width:min(560px,100%);margin:auto;border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,var(--wing),var(--hall));padding:clamp(20px,4vw,36px);-webkit-user-select:text;user-select:text}
-#card h2{margin:.35em 0 .45em;font:italic 500 clamp(28px,5.2vw,44px)/1.04 var(--display);letter-spacing:-.01em;text-wrap:balance}
-#card p{margin:0 0 1em;font-size:15px;line-height:1.5;color:var(--ivory);max-width:62ch}
-#rules{margin:0 0 1.1em;padding:0;display:grid;gap:9px;border-top:1px solid var(--line);padding-top:14px}
-#rules div{display:grid;grid-template-columns:4.2em 1fr;gap:12px;align-items:baseline}
-#rules dt{font:italic 700 19px/1 var(--display);color:var(--lamp)}
-#rules dd{margin:0;font-size:14px;line-height:1.45;color:var(--ivory)}
-#unitrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;font-size:13px;color:var(--haze)}
+#card{width:min(600px,100%);margin:auto;border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,var(--wing),var(--hall));padding:clamp(18px,3.4vw,32px);-webkit-user-select:text;user-select:text}
+#card h2{margin:.35em 0 .45em;font:italic 500 clamp(26px,4.8vw,40px)/1.04 var(--display);letter-spacing:-.01em;text-wrap:balance}
+#card p{margin:0 0 .9em;font-size:15px;line-height:1.5;color:var(--ivory);max-width:62ch}
+#rules{margin:0 0 1em;padding:12px 0 0;display:grid;gap:8px;border-top:1px solid var(--line)}
+#rules div{display:grid;grid-template-columns:3.6em 1fr;gap:12px;align-items:baseline}
+#rules dt{font:italic 700 18px/1 var(--display);color:var(--lamp)}
+#rules dd{margin:0;font-size:13.5px;line-height:1.42;color:var(--ivory)}
+#unitrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;font-size:13px;color:var(--haze)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{background:none;border:0;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--haze)}
 .seg button[aria-pressed="true"]{background:var(--ivory);color:var(--hall);font-weight:600}
@@ -98,10 +99,12 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
     <h2 id="ttl">The orchestra plays when you conduct.</h2>
     <p id="setup">Stand the phone where its front camera sees you from the waist up, mirror the screen to your TV, and step back to the podium.</p>
     <dl id="rules">
-      <div><dt>Beat</dt><dd>Move your hand down and up. Each downbeat carries the music one beat forward. Stop, and the orchestra waits for you.</dd></div>
-      <div><dt>Size</dt><dd>Small beats play softly. Large beats play loudly.</dd></div>
-      <div><dt>Cue</dt><dd>Lean your beat to the left to bring out the violins, to the right for the cellos and basses.</dd></div>
-      <div id="rule-lift"><dt>Lift</dt><dd>Hold your other hand high to swell the sound, low to hush it.</dd></div>
+      <div><dt>Beat</dt><dd id="r-beat">Move a hand down and up. Each downbeat carries the music one beat. Sharp, bouncing beats play staccato; smooth ones play legato.</dd></div>
+      <div><dt>Size</dt><dd>Small beats play softly, large beats loudly. One sudden big beat makes an accent.</dd></div>
+      <div><dt>Aim</dt><dd id="r-aim">Beat toward your left for the violins, your right for the cellos and basses, and up high for woodwinds, brass and timpani. What you do then applies to that section. Beat in the middle to lead everyone.</dd></div>
+      <div id="rule-lift"><dt>Lift</dt><dd>Hold your other hand toward a section. High swells it, low hushes it.</dd></div>
+      <div><dt>Cut</dt><dd id="r-cut">Sweep a hand sideways to silence the section in front of it. Beat toward a section to bring it back. One big beat in the middle brings everyone back.</dd></div>
+      <div><dt>Hold</dt><dd id="r-hold">Stop with your hands up and the orchestra holds the note. Drop your hands and it falls silent.</dd></div>
     </dl>
     <div id="unitrow">
       <span>One gesture moves the music</span>
@@ -122,6 +125,8 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const gs = x => Math.exp(-x * x);
+const sstep = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 
 /* ================= Score: the Ode to Joy theme, D major, 4/4 ================= */
 const MEL_A = [[1,66],[1,66],[1,67],[1,69],[1,69],[1,67],[1,66],[1,64],[1,62],[1,62],[1,64],[1,66]];
@@ -146,12 +151,14 @@ const CH = {
   'E7': {b:40, v:[56,59,62]}
 };
 const SECTIONS = ['vn','va','vc','ww','br','tp'];
+const NAMES = {vn:'Violins', va:'Violas', vc:'Cellos · Basses', ww:'Woodwinds', br:'Brass', tp:'Timpani'};
 const STATEMENTS = ['Cellos and basses alone','Violas take the theme','Violins enter','Full orchestra','Final chord'];
 const THEME = 64, FINAL_BEAT = THEME * 4, TOTAL = FINAL_BEAT + 4, BARS = TOTAL / 4;
 
+// Each note names its section (who plays it on the plan) and its instrument (which samples sound).
 function buildScore(){
   const ev = [];
-  const add = (beat, dur, sec, midi, vel, tim) => ev.push({beat, dur, sec, midi, vel, tim});
+  const add = (beat, dur, sec, midi, vel, ins) => ev.push({beat, dur, sec, midi, vel, ins});
   const mel = []; let b = 0;
   MEL.forEach(([d, m], i) => {
     const next = MEL[i + 1];
@@ -165,49 +172,54 @@ function buildScore(){
   for (let k = 0; k < 4; k++){
     const o = k * THEME;
     if (k === 0){
-      for (const n of mel){ add(o+n.b, n.d, 'vc', n.m-12, .9, 'str'); add(o+n.b, n.d, 'vc', n.m-24, .55, 'str'); }
+      for (const n of mel){ add(o+n.b, n.d, 'vc', n.m-12, .9, 'str'); add(o+n.b, n.d, 'vc', n.m-24, .6, 'str'); }
     } else if (k === 1){
       for (const n of mel) add(o+n.b, n.d, 'va', n.m, .95, 'str');
       for (const s of segs){
         add(o+s.b, s.d, 'vc', s.c.b+12, .65, 'str');
-        add(o+s.b, s.d, 'ww', s.c.v[0]-12, .5, 'cl'); add(o+s.b, s.d, 'ww', s.c.v[1]-12, .45, 'cl');
+        add(o+s.b, s.d, 'ww', s.c.v[0]-12, .55, 'bn'); add(o+s.b, s.d, 'ww', s.c.v[1]-12, .5, 'bn');
       }
     } else if (k === 2){
-      for (const n of mel){ add(o+n.b, n.d, 'vn', n.m+12, .95, 'str'); add(o+n.b, n.d, 'ww', n.m, .55, 'cl'); }
+      for (const n of mel){ add(o+n.b, n.d, 'vn', n.m+12, .95, 'str'); add(o+n.b, n.d, 'ww', n.m, .6, 'ob'); }
       for (const s of segs){
         for (const v of s.c.v) add(o+s.b, s.d, 'va', v, .5, 'str');
+        add(o+s.b, s.d, 'ww', s.c.v[1], .4, 'cl'); add(o+s.b, s.d, 'ww', s.c.v[2], .4, 'cl');
         add(o+s.b, s.d, 'vc', s.c.b+12, .7, 'str'); add(o+s.b, s.d, 'vc', s.c.b, .5, 'str');
       }
     } else {
       for (const n of mel){
-        add(o+n.b, n.d, 'vn', n.m+12, 1, 'str'); add(o+n.b, n.d, 'ww', n.m+24, .34, 'fl');
-        add(o+n.b, n.d, 'br', n.m, .8, 'brs');
+        add(o+n.b, n.d, 'vn', n.m+12, 1, 'str'); add(o+n.b, n.d, 'ww', n.m+24, .45, 'fl'); add(o+n.b, n.d, 'ww', n.m+12, .45, 'ob');
+        add(o+n.b, n.d, 'br', n.m, .8, 'tpt');
       }
-      for (const s of segs) for (const v of s.c.v) add(o+s.b, s.d, 'br', v-12, .5, 'brs');
+      for (const s of segs){
+        for (const v of s.c.v) add(o+s.b, s.d, 'br', v-12, .5, 'hn');
+        add(o+s.b, s.d, 'br', s.c.b+12, .55, 'tbn');
+      }
       for (let i = 0; i < THEME; i++){
         const c = chordAt(i);
         for (const v of c.v) add(o+i, .82, 'va', v, .55, 'str');
         add(o+i, .9, 'vc', c.b+12, .8, 'str'); add(o+i, .9, 'vc', c.b, .6, 'str');
-        if (i % 2 === 0 && c.t) add(o+i, 0, 'tp', c.t, i % 4 === 0 ? .85 : .6);
+        if (i % 2 === 0 && c.t) add(o+i, 0, 'tp', c.t, i % 4 === 0 ? .85 : .6, 'timp');
       }
     }
   }
   const f = FINAL_BEAT;
-  [[ 'vc',38,.8,'str'],['vc',50,.8,'str'],['va',57,.6,'str'],['va',62,.6,'str'],['va',66,.6,'str'],
-   ['vn',74,1,'str'],['vn',81,.8,'str'],['ww',86,.35,'fl'],['ww',78,.4,'fl'],
-   ['br',50,.6,'brs'],['br',62,.75,'brs'],['br',66,.7,'brs'],['br',69,.7,'brs']]
-    .forEach(([s, m, v, t]) => add(f, 4, s, m, v, t));
-  for (let i = 0; i < 14; i++) add(f + i * .25, 0, 'tp', 50, i === 0 ? .9 : .32 + i * .03);
+  [['vc',38,.8,'str'],['vc',50,.8,'str'],['va',57,.6,'str'],['va',62,.6,'str'],['va',66,.6,'str'],
+   ['vn',74,1,'str'],['vn',81,.8,'str'],['ww',86,.4,'fl'],['ww',78,.45,'ob'],['ww',69,.4,'cl'],
+   ['br',50,.6,'tbn'],['br',57,.55,'hn'],['br',62,.75,'tpt'],['br',66,.7,'tpt'],['br',69,.7,'tpt']]
+    .forEach(([s, m, v, i]) => add(f, 4, s, m, v, i));
+  for (let i = 0; i < 14; i++) add(f + i * .25, 0, 'tp', 50, i === 0 ? .9 : .32 + i * .03, 'timp');
   ev.sort((x, y) => x.beat - y.beat);
   return ev;
 }
 const SCORE = buildScore();
 
-/* ================= Sound: a small synthesized orchestra ================= */
+/* ================= Sound ================= */
 let AC = null, master, revIn, analyser, noiseBuf, applauseBuf;
 const bus = {}, lfo = {};
 const BASE = {vn:1, va:.8, vc:1.05, ww:.9, br:.95, tp:1.15};
 const SEND = {vn:.32, va:.32, vc:.24, ww:.4, br:.38, tp:.45};
+const PAN = {vn:-.5, va:-.05, vc:.5, ww:-.12, br:.2, tp:0};          // where each section sits, left to right
 
 function makeIR(seconds){
   const sr = AC.sampleRate, len = sr * seconds | 0, buf = AC.createBuffer(2, len, sr);
@@ -251,17 +263,90 @@ function initAudio(){
     const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200; f.Q.value = .3;
     const g = AC.createGain(); g.gain.value = 0;
     const send = AC.createGain(); send.gain.value = SEND[s];
-    f.connect(g); g.connect(master); g.connect(send); send.connect(revIn);
+    f.connect(g); g.connect(send); send.connect(revIn);
+    if (AC.createStereoPanner){ const p = AC.createStereoPanner(); p.pan.value = PAN[s]; g.connect(p); p.connect(master); } else g.connect(master);
     bus[s] = {inp: f, gain: g, filter: f};
     const o = AC.createOscillator(); o.frequency.value = 5 + Math.random() * .9;
-    const depth = AC.createGain(); depth.gain.value = s === 'br' ? 4 : 8;       // vibrato depth in cents
+    const depth = AC.createGain(); depth.gain.value = s === 'br' ? 4 : 8;
     o.connect(depth); o.start(); lfo[s] = depth;
   }
   noiseBuf = AC.createBuffer(1, AC.sampleRate * .25 | 0, AC.sampleRate);
   const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   applauseBuf = makeApplause();
 }
-function noteOn(sec, midi, vel, tim, t){
+
+/* ---- sampled instruments: recorded notes with loop points, pitched to the note asked for ---- */
+const zones = {};
+let samplesReady = false, packPromise = null;
+const PLAY = {  // gain at full velocity, fade-in, release, how much of a slow recorded attack to skip
+  str:{gain:.5, atk:.03, rel:.3, skip:1},   fl:{gain:.42, atk:.02, rel:.14, skip:0},  ob:{gain:.3, atk:.02, rel:.12, skip:0},
+  cl:{gain:.34, atk:.02, rel:.12, skip:0},  bn:{gain:.4, atk:.02, rel:.14, skip:0},   hn:{gain:.5, atk:.025, rel:.2, skip:.5},
+  tpt:{gain:.5, atk:.015, rel:.14, skip:0}, tbn:{gain:.36, atk:.02, rel:.16, skip:0}, timp:{gain:1.1, atk:.002, rel:1, skip:0}
+};
+const fetchPack = () => packPromise || (packPromise = fetch('orchestra.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
+fetchPack().catch(() => {});                                       // start the download while the person reads
+const decode = ab => new Promise((res, rej) => { const p = AC.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+
+function prepZone(z, buf){
+  z.buf = buf; z.g = clamp(.28 / (z.rms || .28), .6, 1.6); z.loop = false;
+  if (z.ls === undefined) return;
+  let ls = z.ls, le = z.le; const D = buf.duration, sr = buf.sampleRate;
+  if (le > D - .004){ const sh = le - (D - .004); ls -= sh; le -= sh; }   // keep the loop inside what this browser decoded
+  if (ls < .01) return;
+  if (le - ls > .25){                                              // long loops get a baked crossfade so the seam cannot click
+    const iS = Math.floor(ls * sr), iE = Math.floor(le * sr), X = Math.floor(Math.min(.08, (le - ls) * .25, ls - .005) * sr);
+    for (let c = 0; c < buf.numberOfChannels; c++){
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < X; i++){ const w = (i + 1) / X; d[iE - X + i] = d[iE - X + i] * Math.pow(1 - w, .75) + d[iS - X + i] * Math.pow(w, .75); }
+    }
+    ls = iS / sr; le = iE / sr;
+  }
+  z.loop = true; z.ls = ls; z.le = le;
+}
+async function loadSamples(say){
+  const recs = await fetchPack(); let done = 0;
+  await Promise.all(recs.map(async z => {
+    const bin = atob(z.mp3), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    z.mp3 = null;
+    prepZone(z, await decode(u8.buffer));
+    (zones[z.i] || (zones[z.i] = [])).push(z);
+    say(`The orchestra is tuning: ${++done} of ${recs.length}.`);
+  }));
+  samplesReady = true;
+}
+function findZones(ins, midi){
+  const all = zones[ins]; if (!all) return null;
+  let hit = all.filter(z => midi >= z.lo && midi <= z.hi);
+  if (!hit.length){ const near = all.reduce((a, z) => Math.abs(z.base / 100 - midi) < Math.abs(a.base / 100 - midi) ? z : a); hit = all.filter(z => z.lo === near.lo); }
+  return hit;
+}
+function sampleOn(sec, ins, midi, vel, t){
+  const zs = findZones(ins, midi), P = PLAY[ins], srcs = [];
+  const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * P.gain, t + P.atk);
+  for (const z of zs){
+    const s = AC.createBufferSource(); s.buffer = z.buf; s.playbackRate.value = Math.pow(2, (100 * midi - z.base) / 1200);
+    if (z.loop){ s.loop = true; s.loopStart = z.ls; s.loopEnd = z.le; }
+    const zg = AC.createGain(); zg.gain.value = z.g * (zs.length > 1 ? .75 : 1); s.connect(zg);
+    if (z.ch >= 0 && AC.createStereoPanner){ const p = AC.createStereoPanner(); p.pan.value = z.ch ? .6 : -.6; zg.connect(p); p.connect(g); } else zg.connect(g);
+    const off = z.loop ? Math.min(Math.max(0, (z.at || 0) - .05) * P.skip, z.ls * .8) : 0;
+    s.start(t, off); srcs.push(s);
+  }
+  g.connect(bus[sec].inp);
+  if (ins === 'timp'){ srcs[0].onended = () => g.disconnect(); return null; }
+  return {
+    stop(when, quick){
+      const rel = quick ? P.rel * .45 : P.rel, tt = Math.max(when, t + P.atk);
+      g.gain.setTargetAtTime(0, tt, rel / 3);
+      for (const s of srcs) s.stop(tt + rel * 1.7 + .05);
+      srcs[0].onended = () => { try { g.disconnect(); } catch (e) {} };
+    }
+  };
+}
+
+/* ---- the built-in synthesizer, used only when the samples cannot be loaded ---- */
+const SYN = {str:'str', fl:'fl', ob:'cl', cl:'cl', bn:'cl', hn:'brs', tpt:'brs', tbn:'brs'};
+function synthOn(sec, midi, vel, tim, t){
   const f = mtof(midi), oscs = [];
   const g = AC.createGain(); g.gain.value = 0;
   const osc = (type, det) => {
@@ -291,23 +376,20 @@ function noteOn(sec, midi, vel, tim, t){
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + atk);
   g.connect(bus[sec].inp);
   return {
-    stop(when){
-      const tt = Math.max(when, t + atk);                           // let the attack finish, then fade
-      g.gain.setTargetAtTime(0, tt, rel / 3);
-      for (const o of oscs) o.stop(tt + rel * 1.7 + .05);
+    stop(when, quick){
+      const r = quick ? rel * .45 : rel, tt = Math.max(when, t + atk);
+      g.gain.setTargetAtTime(0, tt, r / 3);
+      for (const o of oscs) o.stop(tt + r * 1.7 + .05);
       oscs[0].onended = () => { try { g.disconnect(); for (const o of oscs) lfo[sec].disconnect(o.detune); } catch (e) {} };
     }
   };
 }
-function timpani(midi, vel, t){
+function synthTimpani(midi, vel, t){
   const f = mtof(midi), out = bus.tp.inp;
   const o = AC.createOscillator(), g = AC.createGain();
   o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .045);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.8 * vel, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + 1.3);
   o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.35);
-  const o2 = AC.createOscillator(), g2 = AC.createGain(); o2.frequency.value = f * 1.5;
-  g2.gain.setValueAtTime(.22 * vel, t); g2.gain.exponentialRampToValueAtTime(.0008, t + .5);
-  o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + .55);
   const n = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain();
   n.buffer = noiseBuf; nf.type = 'lowpass'; nf.frequency.value = 600;
   ng.gain.setValueAtTime(.4 * vel, t); ng.gain.exponentialRampToValueAtTime(.001, t + .06);
@@ -325,40 +407,59 @@ const T = {
   state: 'idle',            // idle → ready → playing → finished → ready
   pos: 0, limit: 0, evIdx: 0, active: [],
   bpm: 108, unit: 1, lastIctus: -1e9, lastNow: 0, catchUp: false, catchTo: 0,
-  wait: 0, presence: 0, dynT: .45, dyn: .45, expr: 1, exprT: 1, emph: .5, emphT: .5, lead: null
+  wait: 0, presence: 0, lead: null
 };
-const act = {}, held = {}, glow = {};
-for (const s of SECTIONS){ act[s] = 0; held[s] = 0; glow[s] = 0; }
+// What each section has been told: its loudness, articulation, whether it was cut off, and passing swells and accents.
+const st = {}, act = {}, held = {}, glow = {};
+for (const s of SECTIONS){ st[s] = {lvl: .45, art: 0, mute: 0, muteG: 1, swell: 1, swellT: 1, acc: 0}; act[s] = 0; held[s] = 0; glow[s] = 0; }
 const rings = [];
-
-const emphW = s => s === 'vn' ? 1 + (.5 - T.emph) : s === 'vc' ? 1 + (T.emph - .5) : 1 - .3 * Math.abs(T.emph - .5);
-const loudness = () => (.3 + .7 * Math.pow(T.dyn, 1.25)) * T.expr;
+const loudOf = q => (.3 + .7 * Math.pow(q.lvl, 1.25)) * q.swell;
+const MARKS = ['pp','p','mp','mf','f','ff'];
+const markOf = q => MARKS[clamp(Math.floor((loudOf(q) - .3) / .7 * 6), 0, 5)];
 
 function resetPiece(){
   if (AC) for (const a of T.active) a.v.stop(AC.currentTime);
-  T.active.length = 0; for (const s of SECTIONS) held[s] = 0;
+  T.active.length = 0;
+  for (const s of SECTIONS){ held[s] = 0; Object.assign(st[s], {lvl: .45, art: 0, mute: 0, swellT: 1, acc: 0}); }
   T.pos = 0; T.limit = 0; T.evIdx = 0; T.catchUp = false; T.wait = 0; T.bpm = 108; T.lastIctus = -1e9;
   T.state = 'ready';
 }
-function ictus(amp, x, y){
+// A downbeat from one hand. amp: size of the beat 0..1. sharp: 0 smooth .. 1 bouncing. big: a sudden large beat.
+function ictus(tr, amp, sharp, big){
   const now = performance.now() / 1000, iv = now - T.lastIctus;
-  if (iv < .2 || !$('overlay').hidden) return;
-  if (T.state === 'ready') T.state = 'playing';
-  if (T.state !== 'playing') return;
-  T.lastIctus = now;
+  if (iv < .2 || !$('overlay').hidden) return false;
+  const lead = tracks[T.lead];
+  if (lead && lead !== tr && now - lead.lastBeat < 1.3 * 60 * T.unit / T.bpm) return false;   // one hand keeps time at a time
+  if (T.state === 'ready'){ T.state = 'playing'; if (tr.prep) T.bpm = tr.prep * T.unit; }
+  if (T.state !== 'playing') return false;
+  T.lastIctus = now; T.lead = tr.id; tr.lastBeat = now;
   if (iv < 2.2) T.bpm = T.bpm * .4 + clamp(60 * T.unit / iv, 36, 220) * .6;
-  T.dynT = T.dynT * .35 + amp * .65;
+  for (const s of SECTIONS){
+    const q = st[s], w = tr.dir[s];
+    q.lvl += (amp - q.lvl) * .6 * w;
+    q.art += (sharp - q.art) * .5 * w;
+    if (big) q.acc = Math.max(q.acc, w);
+    if (q.mute && (tr.home < .6 ? tr.wn[s] > .6 : amp >= .5)) q.mute = 0;       // a cue brings a silenced section back
+  }
   const nb = Math.round(T.pos / T.unit) * T.unit;                  // the beat this gesture belongs to
   T.limit = Math.min(TOTAL, Math.max(T.limit, nb + T.unit));
   if (T.limit > FINAL_BEAT) T.limit = TOTAL;                        // the final chord rings out by itself
   if (T.pos < nb - 1e-6){ T.catchUp = true; T.catchTo = nb; }
-  rings.push({x, y, t: now, amp});
+  rings.push({x: tr.x, y: tr.y, t: now, amp, cut: false});
+  return true;
+}
+function cutOff(dir, x, y){
+  for (const s of SECTIONS) if (dir[s] > .6) st[s].mute = 1;
+  rings.push({x, y, t: performance.now() / 1000, amp: 1, cut: true});
 }
 function fire(e, now){
-  const t = now + .005;
-  if (e.sec === 'tp'){ timpani(e.midi, e.vel, t); act.tp = Math.max(act.tp, e.vel); return; }
-  T.active.push({v: noteOn(e.sec, e.midi, e.vel, e.tim, t), end: e.beat + e.dur, sec: e.sec});
-  held[e.sec]++; act[e.sec] = Math.max(act[e.sec], e.vel);
+  const t = now + .005, q = st[e.sec];
+  act[e.sec] = Math.max(act[e.sec], e.vel);
+  const sampled = samplesReady && zones[e.ins];
+  if (e.sec === 'tp'){ sampled ? sampleOn('tp', 'timp', e.midi, e.vel, t) : synthTimpani(e.midi, e.vel, t); return; }
+  const v = sampled ? sampleOn(e.sec, e.ins, e.midi, e.vel, t) : synthOn(e.sec, e.midi, e.vel, SYN[e.ins], t);
+  T.active.push({v, end: e.beat + e.dur * (1 - .6 * q.art), sec: e.sec, quick: q.art > .5});   // staccato shortens the note
+  held[e.sec]++;
 }
 function finish(){
   T.state = 'finished';
@@ -366,6 +467,12 @@ function finish(){
   for (const s of SECTIONS) held[s] = 0;
   applause();
   setTimeout(() => { if (T.state === 'finished') resetPiece(); }, 7500);
+}
+function handsUp(){
+  if (down) return true;
+  const now = performance.now() / 1000;
+  for (const id in tracks) if (now - tracks[id].seen < .4) return true;
+  return false;
 }
 function tick(){
   const now = AC.currentTime, dt = Math.min(.1, now - T.lastNow); T.lastNow = now;
@@ -381,58 +488,126 @@ function tick(){
     for (let i = T.active.length - 1; i >= 0; i--){
       const a = T.active[i];
       // A note that ends on the beat the orchestra is waiting at stays held until the next gesture.
-      if (a.end <= T.pos && (a.end < T.limit - 1e-6 || T.pos >= TOTAL)){ a.v.stop(now); held[a.sec]--; T.active.splice(i, 1); }
+      if (a.end <= T.pos && (a.end < T.limit - 1e-6 || T.pos >= TOTAL)){ a.v.stop(now, a.quick); held[a.sec]--; T.active.splice(i, 1); }
     }
     waiting = T.pos >= T.limit - 1e-9;
     if (T.pos >= TOTAL) finish();
   }
   T.wait = waiting && T.state !== 'finished' ? T.wait + dt : 0;
-  const pT = T.state === 'playing' && T.wait < .35 ? 1 : 0;
+  // While the conductor's hands stay up the orchestra holds its note; when they drop, it fades.
+  const pT = T.state === 'playing' && (T.wait < .35 || handsUp()) ? 1 : 0;
   T.presence += (pT - T.presence) * (1 - Math.exp(-dt / (pT ? .03 : .45)));
-  T.dyn += (T.dynT - T.dyn) * (1 - Math.exp(-dt / .18));
-  T.expr += (T.exprT - T.expr) * (1 - Math.exp(-dt / .3));
-  T.emph += (T.emphT - T.emph) * (1 - Math.exp(-dt / .35));
-  const loud = loudness();
+  const lead = tracks[T.lead];
   for (const s of SECTIONS){
-    bus[s].gain.gain.setTargetAtTime(BASE[s] * loud * emphW(s) * T.presence, now, .03);
-    if (s !== 'tp') bus[s].filter.frequency.setTargetAtTime(1300 + 6200 * clamp(T.dyn * T.expr, 0, 1), now, .06);
+    const q = st[s];
+    q.swell += (q.swellT - q.swell) * (1 - Math.exp(-dt / .3));
+    q.acc *= Math.exp(-dt / .22);
+    q.muteG += ((q.mute ? 0 : 1) - q.muteG) * (1 - Math.exp(-dt / (q.mute ? .05 : .09)));
+    const facing = lead ? 1 + .25 * (1 - lead.home) * (lead.wn[s] - .4) : 1;        // the section you face comes forward a little
+    const loud = loudOf(q);
+    bus[s].gain.gain.setTargetAtTime(BASE[s] * loud * q.muteG * (1 + .5 * q.acc) * facing * T.presence, now, .03);
+    if (s !== 'tp') bus[s].filter.frequency.setTargetAtTime((samplesReady ? 1800 : 1300) + (samplesReady ? 9000 : 6200) * clamp(q.lvl * q.swell, 0, 1), now, .06);
     act[s] *= Math.exp(-dt / .35);
-    glow[s] = ((held[s] > 0 ? .4 : 0) + .6 * act[s]) * T.presence * clamp(loud * 1.5, .3, 1) * clamp(emphW(s), .6, 1.2);
+    glow[s] = ((held[s] > 0 ? .4 : 0) + .6 * act[s]) * T.presence * q.muteG * clamp(loud * 1.3, .3, 1);
   }
 }
 
 /* ================= Reading the conductor ================= */
 // Finds the bottom of each downward stroke: the hand must rise h above its lowest point to confirm it.
 class Stroke {
-  constructor(){ this.dir = 0; this.ext = null; this.top = null; }
-  update(y, h){
-    if (this.ext === null){ this.ext = y; this.top = y; return 0; }
+  constructor(){ this.dir = 0; this.ext = null; this.extT = 0; this.top = null; this.topT = 0; }
+  update(y, h, t){
+    if (this.ext === null){ this.ext = y; this.top = y; this.extT = this.topT = t; return null; }
     if (this.dir >= 0){
-      if (y > this.ext) this.ext = y;
-      else if (this.ext - y > h){ const travel = this.ext - this.top; this.dir = -1; this.ext = y; return travel; }
+      if (y > this.ext){ this.ext = y; this.extT = t; }
+      else if (this.ext - y > h){ const r = {travel: this.ext - this.top, down: this.extT - this.topT}; this.dir = -1; this.ext = y; this.extT = t; return r; }
     } else {
-      if (y < this.ext) this.ext = y;
-      else if (y - this.ext > h){ this.top = this.ext; this.dir = 1; this.ext = y; }
+      if (y < this.ext){ this.ext = y; this.extT = t; }
+      else if (y - this.ext > h){ this.top = this.ext; this.topT = this.extT; this.dir = 1; this.ext = y; this.extT = t; }
     }
-    return 0;
+    return null;
   }
 }
 const tracks = {}, trails = {};
-// x, y: position on the mirrored picture, 0..1. S: the conductor's shoulder width, in picture heights.
-function feed(id, x, y, S, t, aspect, absoluteCue){
+
+// Where a gesture is directed. az: -1 far left .. +1 far right. el: height, low for the strings in front, high for the back rows.
+// Returns how strongly each section is addressed (0..1), from the raw weights and how close the hand is to "everyone".
+function direct(az, el, home, heightBlind){
+  const elS = heightBlind ? 1 : gs(Math.max(0, el + .4) / .55), back = heightBlind ? gs(az / .6) : gs(az / 1.3);
+  const w = {
+    vn: gs(Math.max(0, az + .8) / .5) * elS, va: gs(az / .5) * elS, vc: gs(Math.max(0, .8 - az) / .5) * elS,
+    ww: back * (heightBlind ? 1 : gs((el - .5) / .33)), br: back * (heightBlind ? 1 : gs((el - .95) / .33)), tp: back * (heightBlind ? 1 : gs(Math.max(0, 1.35 - el) / .33))
+  };
+  const mx = Math.max(.001, ...SECTIONS.map(s => w[s])), wn = {}, dir = {};
+  for (const s of SECTIONS){ wn[s] = w[s] / mx; dir[s] = home + (1 - home) * wn[s]; }
+  return {wn, dir};
+}
+const EL_PTS = [[-.4, .415], [.1, .56], [.5, .648], [.95, .764], [1.35, .88]];      // height ↔ distance from the podium on the plan
+function lerpTable(v, from, to){
+  if (v <= EL_PTS[0][from]) return EL_PTS[0][to];
+  for (let i = 1; i < EL_PTS.length; i++) if (v <= EL_PTS[i][from]){ const a = EL_PTS[i-1], b = EL_PTS[i]; return a[to] + (b[to] - a[to]) * (v - a[from]) / (b[from] - a[from]); }
+  return EL_PTS[EL_PTS.length - 1][to];
+}
+// Touch: the finger is over the plan itself, so the section under it is the one addressed.
+function planAim(x, y){
+  const dx = x * W - cx, dy = (cy - y * H) / K, rho = Math.hypot(dx, dy) / R;
+  if (dy < 0 || rho < .22 || rho > 1.02) return {az: 0, el: -.4, home: 1};
+  return {az: (90 - Math.atan2(dy, dx) * 180 / Math.PI) / 75, el: lerpTable(rho, 1, 0), home: 0};
+}
+
+// x, y: position on the mirrored picture, 0..1. S: shoulder width in picture heights. body: the hand's own shoulder, for aiming.
+function feed(id, x, y, S, t, aspect, body){
   let tr = tracks[id];
-  if (!tr) tr = tracks[id] = {det: new Stroke(), x, y, baseX: x, lastBeat: -1e9, seen: t};
-  const dt = Math.min(.2, t - tr.seen); tr.seen = t;
+  if (!tr) tr = tracks[id] = {id, det: new Stroke(), x, y, seen: t - .033, lastBeat: -1e9, lastStroke: -1e9, lastSwipe: -1e9,
+    v: 0, vSum: 0, vTime: 0, vPeak: 0, avgTravel: 0, az: null, el: 0, home: 1, hist: [], wn: {}, dir: {}, prep: 0};
+  const dt = clamp(t - tr.seen, .001, .2); tr.seen = t;
+  const px = tr.x, py = tr.y;
   tr.x = tr.x * .3 + x * .7; tr.y = tr.y * .3 + y * .7;
-  tr.baseX += (tr.x - tr.baseX) * (1 - Math.exp(-dt / 5));
-  (trails[id] || (trails[id] = [])).push({x: tr.x, y: tr.y, t});
-  const travel = tr.det.update(tr.y, .06 * S);
-  if (travel > .16 * S){
-    tr.lastBeat = t; T.lead = id;
-    ictus(clamp((travel / S - .3) / 1.2, 0, 1), tr.x, tr.y);
+  const v = Math.hypot((tr.x - px) * aspect, tr.y - py) / S / dt;                    // speed in shoulder widths per second
+  tr.v = tr.v * .5 + v * .5; tr.vSum += tr.v * dt; tr.vTime += dt; tr.vPeak = Math.max(tr.vPeak, tr.v);
+
+  let azRaw = 0;
+  if (body){
+    azRaw = (tr.x - body.shX) * aspect / S; const el = (body.shY - tr.y) / S, k = 1 - Math.exp(-dt / .3);
+    if (tr.az === null){ tr.az = azRaw; tr.el = el; } else { tr.az += (azRaw - tr.az) * k; tr.el += (el - tr.el) * k; }
+    tr.home = gs(tr.az / .38) * (1 - sstep(tr.el, .05, .4));
+    tr.dirL = direct(tr.az, 0, gs(tr.az / .38), true).dir;                           // for the hand that shapes rather than beats
+  } else {
+    const a = planAim(tr.x, tr.y); tr.az = azRaw = a.az; tr.el = a.el; tr.home = a.home;
   }
-  if (T.lead === id || !tracks[T.lead])
-    T.emphT = absoluteCue ? tr.x : .5 + .5 * clamp((tr.x - tr.baseX) * aspect / (S * 1.3), -1, 1);
+  const d = direct(tr.az, tr.el, tr.home, false); tr.wn = d.wn; tr.dir = d.dir;
+  if (!body) tr.dirL = tr.dir;
+  (trails[id] || (trails[id] = [])).push({x: tr.x, y: tr.y, t});
+
+  // A fast, flat sideways sweep is a cut-off for whoever it passes in front of.
+  const hx = tr.x * aspect / S, hy = tr.y / S;
+  tr.hist.push({hx, hy, t, az: azRaw, x: tr.x, y: tr.y});
+  while (tr.hist.length > 2 && tr.hist[1].t < t - .25) tr.hist.shift();       // keep where the hand was a quarter second ago
+  if (body ? v * dt > .8 : Math.hypot((tr.x - px) * W, (tr.y - py) * H) > .25 * R) tr.hist = [tr.hist[tr.hist.length - 1]];                                              // a jump that large is the tracker slipping, not a gesture
+  const h0 = tr.hist[0], sx = hx - h0.hx, sy = hy - h0.hy;
+  const mayCut = body ? t - tr.lastBeat > .6 : true;                                // on camera, the hand keeping time never cuts
+  const swept = body ? Math.abs(sx) > .7 : Math.abs(tr.x - h0.x) * W > .3 * R;      // by touch: a flick about a third of the plan's radius
+  if (mayCut && swept && t - tr.lastSwipe > .8 && t - h0.t > .1 && Math.abs(sy) < .35 * Math.abs(sx) && T.state === 'playing' && $('overlay').hidden){
+    tr.lastSwipe = t;
+    let dir;
+    if (body){ const am = (h0.az + azRaw) / 2; dir = direct(am, 0, gs(am / .38), true).dir; }
+    else { const a = planAim((h0.x + tr.x) / 2, (h0.y + tr.y) / 2); dir = direct(a.az, a.el, a.home, false).dir; }
+    for (const o in tracks) if (tracks[o] !== tr && t - tracks[o].lastSwipe < .45) for (const s of SECTIONS) dir[s] = 1;   // both hands: everyone
+    cutOff(dir, tr.x, tr.y);
+    tr.det = new Stroke();
+    return;
+  }
+
+  const r = tr.det.update(tr.y, .06 * S, t);
+  if (r && r.travel > .16 * S){
+    tr.lastStroke = t;
+    const ratio = tr.vTime > .05 ? tr.vPeak / Math.max(.01, tr.vSum / tr.vTime) : 1.6;   // a smooth swing peaks at about 1.6 times its mean speed
+    tr.ratio = ratio; tr.vSum = tr.vTime = tr.vPeak = 0;
+    const big = tr.avgTravel > 0 && r.travel > 1.7 * tr.avgTravel && r.travel > .7 * S;
+    tr.avgTravel = tr.avgTravel ? tr.avgTravel * .7 + r.travel * .3 : r.travel;
+    tr.prep = r.down > .12 && r.down < .7 ? clamp(60 / (2 * r.down), 56, 168) : 0;       // the first downstroke sets the opening tempo
+    ictus(tr, clamp((r.travel / S - .3) / 1.2, 0, 1), clamp((ratio - 1.8) / .8, 0, 1), big);
+  }
 }
 function drop(id){ delete tracks[id]; }
 
@@ -443,19 +618,25 @@ function processPose(lm, t, aspect){
   if (!(vis(Ls) > .5 && vis(Rs) > .5)){ drop('L'); drop('R'); return; }
   poseSeen = t;
   const S = Math.max(.05, Math.hypot((Ls.x - Rs.x) * aspect, Ls.y - Rs.y)), shY = (Ls.y + Rs.y) / 2;
-  for (const [id, i] of [['L', 15], ['R', 16]]){
+  for (const [id, i, sh] of [['L', 15, Ls], ['R', 16, Rs]]){
     const w = lm[i];
-    if (vis(w) > .45 && w.y < shY + 1.35 * S) feed(id, 1 - w.x, w.y, S, t, aspect, false);   // hands at your sides are ignored
+    if (vis(w) > .45 && w.y < shY + 1.35 * S) feed(id, 1 - w.x, w.y, S, t, aspect, {shX: 1 - sh.x, shY});   // hands at your sides are ignored
     else drop(id);
   }
-  // A second hand that is held still shapes the sound by its height.
-  const L = tracks.L, R = tracks.R; let ex = 1;
+  // The hand that is not beating shapes the section it is held toward: high swells, low hushes.
+  const L = tracks.L, R = tracks.R;
+  for (const s of SECTIONS) st[s].swellT = 1;
   if (L && R){
-    const still = h => t - h.lastBeat > 1.2;
+    const still = h => t - h.lastStroke > .8;
     const other = still(L) && !still(R) ? L : still(R) && !still(L) ? R : null;
-    if (other) ex = clamp(1 + .4 * (shY - other.y) / S, .6, 1.35);
+    if (other){
+      const h = (shY - other.y) / S, m = h >= 0 ? 1 + .45 * clamp(h, 0, 1) : 1 - .5 * clamp(-h / .9, 0, 1);
+      for (const s of SECTIONS){
+        st[s].swellT = 1 + (m - 1) * other.dirL[s];
+        if (m > 1.15 && other.dirL[s] > .6) st[s].mute = 0;                              // an inviting hand also brings a section back
+      }
+    }
   }
-  T.exprT = ex;
 }
 
 /* ---- camera and pose tracking (loaded only when the camera starts) ---- */
@@ -483,7 +664,7 @@ async function startCamera(say){
   if (!camOn){ camOn = true; requestAnimationFrame(camLoop); }
 }
 function stopCamera(){
-  camOn = false; lastLm = null; drop('L'); drop('R'); T.exprT = 1;
+  camOn = false; lastLm = null; drop('L'); drop('R'); for (const s of SECTIONS) st[s].swellT = 1;
   if (stream){ for (const tr of stream.getTracks()) tr.stop(); stream = null; video.srcObject = null; }
 }
 function camLoop(){
@@ -507,9 +688,9 @@ const stage = $('stage');
 let down = false;
 function touchFeed(e){
   const r = stage.getBoundingClientRect();
-  feed('touch', (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, .2, performance.now() / 1000, r.width / r.height, true);
+  feed('touch', (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, .2, performance.now() / 1000, r.width / r.height, null);
 }
-stage.addEventListener('pointerdown', e => { if (!mode) return; down = true; touchFeed(e); });
+stage.addEventListener('pointerdown', e => { if (!mode) return; down = e.pointerType !== 'mouse'; touchFeed(e); });
 stage.addEventListener('pointermove', e => { if (mode && (down || e.pointerType === 'mouse')) touchFeed(e); });
 for (const n of ['pointerup', 'pointercancel', 'pointerleave'])
   stage.addEventListener(n, e => { down = false; if (e.pointerType !== 'mouse') drop('touch'); });
@@ -519,12 +700,12 @@ const g = stage.getContext('2d'), bgLayer = document.createElement('canvas');
 let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, seats = [], labels = [];
 const K = .7, ROW = r => .3 + .116 * r;
 const PLAN = [
-  {sec:'vn', rows:[0,1,2], a0:177, a1:123, label:'Violins', la:150, lr:-.62},
-  {sec:'va', rows:[0,1,2], a0:117, a1:63,  label:'Violas', la:90, lr:-.62},
-  {sec:'vc', rows:[0,1,2], a0:57,  a1:3,   label:'Cellos · Basses', la:30, lr:-.62},
-  {sec:'ww', rows:[3], a0:126, a1:54, label:'Woodwinds', la:90, lr:3.5},
-  {sec:'br', rows:[4], a0:130, a1:50, label:'Brass', la:90, lr:4.5},
-  {sec:'tp', rows:[5], a0:99,  a1:81, label:'Timpani', la:90, lr:5.5}
+  {sec:'vn', rows:[0,1,2], a0:177, a1:123, under:-.36},
+  {sec:'va', rows:[0,1,2], a0:117, a1:63,  la:90, lr:-.62},
+  {sec:'vc', rows:[0,1,2], a0:57,  a1:3,   under:.36},
+  {sec:'ww', rows:[3], a0:126, a1:54, la:90, lr:3.5},
+  {sec:'br', rows:[4], a0:130, a1:50, la:90, lr:4.5},
+  {sec:'tp', rows:[5], a0:99,  a1:81, la:90, lr:5.5}
 ];
 const polar = (rad, deg) => [cx + rad * Math.cos(deg * Math.PI / 180), cy - rad * Math.sin(deg * Math.PI / 180) * K];
 
@@ -543,13 +724,13 @@ function layout(){
         seats.push({sec: p.sec, x, y, ph: Math.random() * 6.28});
       }
     }
-    const [lx, ly] = polar(R * ROW(p.lr), p.la);
-    labels.push({sec: p.sec, text: p.label.toUpperCase(), x: lx, y: ly});
+    const [lx, ly] = p.under ? [cx + p.under * R, cy + clamp(R * .017, 8, 12) * 1.7] : polar(R * ROW(p.lr), p.la);   // outer strings are named under their desks
+    labels.push({sec: p.sec, text: NAMES[p.sec].toUpperCase(), x: lx, y: ly});
   }
   bgLayer.width = stage.width; bgLayer.height = stage.height;
   const b = bgLayer.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
   b.fillStyle = '#110b14'; b.fillRect(0, 0, W, H);
-  let gr = b.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
+  const gr = b.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
   gr.addColorStop(0, 'rgba(240,199,121,.17)'); gr.addColorStop(.55, 'rgba(120,58,70,.12)'); gr.addColorStop(1, 'rgba(17,11,20,0)');
   b.save(); b.translate(cx, cy); b.scale(1, K); b.translate(-cx, -cy); b.fillStyle = gr; b.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4); b.restore();
   b.strokeStyle = 'rgba(242,233,216,.075)'; b.lineWidth = 1;
@@ -562,11 +743,20 @@ function draw(){
   const now = performance.now() / 1000;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.drawImage(bgLayer, 0, 0, W, H);
-  const r0 = clamp(R * .011, 2.2, 7), TAU = 6.2832;
+  const r0 = clamp(R * .011, 2.2, 7), TAU = 6.2832, lead = tracks[T.lead];
+
+  // a pool of light on the part of the orchestra the beat is aimed at
+  if (lead && mode === 'camera' && lead.home < .85 && now - lead.seen < .5){
+    const [sx, sy] = polar(R * lerpTable(lead.el, 0, 1), 90 - clamp(lead.az, -1.15, 1.15) * 75), rr = R * .2;
+    g.save(); g.translate(sx, sy); g.scale(1, K);
+    const sp = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+    sp.addColorStop(0, `rgba(240,199,121,${(.3 * (1 - lead.home)).toFixed(3)})`); sp.addColorStop(1, 'rgba(240,199,121,0)');
+    g.fillStyle = sp; g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.fill(); g.restore();
+  }
 
   for (const s of SECTIONS){
     const lv = clamp(glow[s], 0, 1), mine = seats.filter(q => q.sec === s);
-    g.fillStyle = 'rgba(242,233,216,.26)';
+    g.fillStyle = `rgba(242,233,216,${st[s].mute ? .1 : .26})`;
     g.beginPath(); for (const q of mine){ g.moveTo(q.x + r0, q.y); g.arc(q.x, q.y, r0, 0, TAU); } g.fill();
     if (lv > .02){
       g.fillStyle = `rgba(240,199,121,${(.17 * lv).toFixed(3)})`;
@@ -577,9 +767,21 @@ function draw(){
       }
     }
   }
-  g.font = `500 ${clamp(R * .017, 8, 12)}px "Instrument Sans","Helvetica Neue",Arial,sans-serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const l of labels){ g.fillStyle = `rgba(163,147,160,${(.55 + .45 * clamp(glow[l.sec], 0, 1)).toFixed(3)})`; g.fillText(l.text, l.x, l.y); }
+  // each section's name with the dynamic it is playing at
+  const fs = clamp(R * .017, 8, 12);
+  g.textBaseline = 'middle';
+  for (const l of labels){
+    const q = st[l.sec], aimed = lead ? lead.dir[l.sec] * (1 - lead.home) : 0;
+    const mk = q.mute ? 'tacet' : markOf(q);
+    g.font = `500 ${fs}px "Instrument Sans","Helvetica Neue",Arial,sans-serif`; const w1 = g.measureText(l.text).width;
+    g.font = `italic 700 ${fs * 1.45}px "Bodoni Moda",Didot,Georgia,serif`; const w2 = g.measureText(mk).width;
+    const x0 = l.x - (w1 + 7 + w2) / 2;
+    g.textAlign = 'left';
+    g.fillStyle = q.mute ? 'rgba(163,147,160,.6)' : `rgba(240,199,121,${(.6 + .4 * aimed).toFixed(3)})`; g.fillText(mk, x0 + w1 + 7, l.y);
+    g.font = `500 ${fs}px "Instrument Sans","Helvetica Neue",Arial,sans-serif`;
+    g.fillStyle = `rgba(${aimed > .5 ? '242,233,216' : '163,147,160'},${(q.mute ? .45 : .6 + .4 * Math.max(aimed, clamp(glow[l.sec], 0, 1))).toFixed(3)})`;
+    g.fillText(l.text, x0, l.y);
+  }
 
   // the baton's light
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -602,7 +804,7 @@ function draw(){
   for (let i = rings.length - 1; i >= 0; i--){
     const q = rings[i], a = (now - q.t) / .55;
     if (a >= 1){ rings.splice(i, 1); continue; }
-    g.strokeStyle = `rgba(240,199,121,${(.7 * (1 - a)).toFixed(3)})`; g.lineWidth = 2;
+    g.strokeStyle = q.cut ? `rgba(255,150,130,${(.85 * (1 - a)).toFixed(3)})` : `rgba(240,199,121,${(.7 * (1 - a)).toFixed(3)})`; g.lineWidth = q.cut ? 3 : 2;
     g.beginPath(); g.arc(q.x * W, q.y * H, Math.max(18, R * .03) + R * .1 * (.5 + q.amp) * a, 0, TAU); g.stroke();
   }
   g.globalCompositeOperation = 'source-over';
@@ -614,7 +816,7 @@ function draw(){
     g.translate(px + pw, py); g.scale(-1, 1); g.globalAlpha = .8; g.drawImage(video, 0, 0, pw, ph); g.globalAlpha = 1;
     if (lastLm){
       g.strokeStyle = 'rgba(242,233,216,.85)'; g.lineWidth = 2; g.beginPath();
-      for (const chain of [[15,13,11,12,14,16]]) chain.forEach((i, k) => { const p = lastLm[i]; k ? g.lineTo(p.x * pw, p.y * ph) : g.moveTo(p.x * pw, p.y * ph); });
+      [15,13,11,12,14,16].forEach((i, k) => { const p = lastLm[i]; k ? g.lineTo(p.x * pw, p.y * ph) : g.moveTo(p.x * pw, p.y * ph); });
       g.stroke(); g.fillStyle = '#f0c779';
       for (const i of [15, 16]){ g.beginPath(); g.arc(lastLm[i].x * pw, lastLm[i].y * ph, 4.5, 0, TAU); g.fill(); }
     }
@@ -626,15 +828,20 @@ function draw(){
 
 /* ================= Readouts ================= */
 const TERMS = [[60,'Largo'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[999,'Presto']];
-const MARKS = ['pp','p','mp','mf','f','ff'];
 let hudAt = 0, mode = null;
 function setText(el, s){ if (el.textContent !== s) el.textContent = s; }
 function hud(now){
   if (now - hudAt < .1) return; hudAt = now;
-  const bpm = Math.round(T.bpm);
+  const bpm = Math.round(T.bpm), lead = tracks[T.lead];
+  // the corner readout follows whoever the beat is addressed to
+  let who = 'Everyone', wsum = 0, lsum = 0, asum = 0;
+  for (const s of SECTIONS){ const w = lead ? lead.dir[s] : 1; wsum += w; lsum += w * loudOf(st[s]); asum += w * st[s].art; }
+  if (lead && lead.home < .5){ const best = SECTIONS.reduce((a, s) => lead.wn[s] > lead.wn[a] ? s : a); who = NAMES[best]; }
+  setText($('dynwho'), who);
+  setText($('mark'), MARKS[clamp(Math.floor((lsum / wsum - .3) / .7 * 6), 0, 5)]);
   setText($('bpmn'), String(bpm));
-  setText($('term'), TERMS.find(q => bpm < q[0])[1]);
-  setText($('mark'), MARKS[clamp(Math.floor(clamp(loudness(), 0, .999) * 6), 0, 5)]);
+  const art = asum / wsum;
+  setText($('term'), TERMS.find(q => bpm < q[0])[1] + ' · ' + (art > .6 ? 'staccato' : art > .3 ? 'detached' : 'legato'));
   const bar = clamp(Math.floor(T.pos / 4) + 1, 1, BARS);
   setText($('where'), `Bar ${bar} of ${BARS} · ${STATEMENTS[Math.min(4, Math.floor(T.pos / THEME))]}`);
   $('progfill').style.width = (100 * T.pos / TOTAL).toFixed(1) + '%';
@@ -643,7 +850,8 @@ function hud(now){
   else if (T.state === 'finished') h = 'Bravo!';
   else if (mode === 'camera' && now - poseSeen > 1.2) h = 'Step into view so the camera sees your shoulders and hands';
   else if (T.state === 'ready') h = mode === 'camera' ? 'Raise a hand and give the downbeat' : 'Drag down, then up, to give the downbeat';
-  else if (T.state === 'playing' && T.wait > 1.2) h = 'The orchestra is waiting for your beat';
+  else if (T.state === 'playing' && SECTIONS.every(s => st[s].mute)) h = 'Everyone is silent. One big beat brings them back';
+  else if (T.state === 'playing' && T.wait > 1.2) h = handsUp() ? 'Holding. Beat to go on' : 'The orchestra is waiting for your beat';
   setText($('hint'), h); $('hint').style.opacity = h ? 1 : 0;
 }
 
@@ -654,12 +862,16 @@ const canCam = !embedded && !!(navigator.mediaDevices && navigator.mediaDevices.
 if (!canCam){
   $('go-cam').hidden = true; $('rule-lift').hidden = true; $('go-touch').classList.add('go');
   $('setup').textContent = 'Here you conduct with a finger on the screen. Mirror the screen to your TV to fill the room.';
+  $('r-beat').textContent = 'Drag a finger down and up. Each downbeat carries the music one beat. Sharp, bouncing beats play staccato; smooth ones play legato.';
+  $('r-aim').textContent = 'Beat over a section on the plan to lead that section alone. Beat below the plan to lead everyone.';
+  $('r-cut').textContent = 'Flick sideways across a section to silence it. Beat over it to bring it back. One big beat below the plan brings everyone back.';
+  $('r-hold').textContent = 'Keep your finger down and the orchestra holds the note. Lift it and the orchestra falls silent.';
   note.textContent = embedded
     ? 'The camera is blocked inside this viewer. To conduct with your hands in the air, open this page directly in Safari or Chrome from a web address that starts with https.'
     : 'This browser offers no camera to the page, so the baton is your finger.';
 }
 const say = (s, err) => { note.textContent = s; note.classList.toggle('err', !!err); };
-let wake = null, ticking = false;
+let wake = null, ticking = false, sampleTry = null;
 async function keepAwake(){ try { if (navigator.wakeLock && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (mode) keepAwake(); });
 
@@ -668,17 +880,22 @@ async function begin(m){
   AC.resume();
   if (!ticking){ ticking = true; T.lastNow = AC.currentTime; setInterval(tick, 20); }
   const btns = [$('go-cam'), $('go-touch'), $('again')];
+  btns.forEach(b => b.disabled = true);
+  if (!sampleTry) sampleTry = loadSamples(say).catch(() => { samplesReady = false; });
+  let camErr = null;
   if (m === 'camera'){
-    btns.forEach(b => b.disabled = true); say('Starting the camera.');
-    try { await startCamera(say); }
-    catch (e) {
-      stopCamera(); btns.forEach(b => b.disabled = false);
-      const why = e && e.name === 'NotAllowedError' ? 'camera access was not allowed' : e && e.name === 'NotFoundError' ? 'no camera was found' : (e && e.message) || 'unknown error';
-      say(`The camera did not start: ${why}. Allow camera access for this page and try again, or conduct by touch.`, true);
-      return;
-    }
-    btns.forEach(b => b.disabled = false); say('');
+    say('Starting the camera.');
+    try { await startCamera(say); } catch (e) { camErr = e; }
   } else stopCamera();
+  if (!camErr){ if (!samplesReady) say('The orchestra is tuning.'); await sampleTry; }
+  btns.forEach(b => b.disabled = false);
+  if (camErr){
+    stopCamera();
+    const why = camErr.name === 'NotAllowedError' ? 'camera access was not allowed' : camErr.name === 'NotFoundError' ? 'no camera was found' : camErr.message || 'unknown error';
+    say(`The camera did not start: ${why}. Allow camera access for this page and try again, or conduct by touch.`, true);
+    return;
+  }
+  say(samplesReady ? '' : 'The recorded instruments did not load, so the built-in synthesizer is playing instead.');
   mode = m; poseSeen = performance.now() / 1000;
   if (T.state === 'idle') T.state = 'ready';
   T.lastIctus = -1e9;
@@ -696,7 +913,8 @@ if (!canCam) $('go-touch').textContent = 'Start conducting';
 
 layout();
 requestAnimationFrame(draw);
-window.__ac = {T, SCORE, ictus, feed, drop, processPose, tracks, level(){ const d = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(d); let p = 0, s = 0; for (const v of d){ p = Math.max(p, Math.abs(v)); s += v * v; } return {peak: p, rms: Math.sqrt(s / d.length)}; }};
+window.__ac = {T, st, SCORE, tracks, zones, feed, drop, processPose, ready: () => samplesReady,
+  level(){ const d = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(d); let p = 0, s = 0; for (const v of d){ p = Math.max(p, Math.abs(v)); s += v * v; } return {peak: p, rms: Math.sqrt(s / d.length)}; }};
 })();
 </script>
 </body>
