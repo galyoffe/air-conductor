@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air conductor</title>
+<meta name="claude:search" content="Air conductor is a music game where you conduct a synthesized orchestra playing Beethoven's Ode to Joy. Beat time with your hand in front of the camera, or drag a finger on the screen, and the orchestra follows your tempo and loudness. It shows a dark concert hall with an orchestra seating plan that lights up as each section plays. Also known as a virtual conductor, motion-controlled symphony or conducting simulator.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500;1,6..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* One visual world: a dark hall seen from the podium. An engraved seating plan fills the stage,
+   the baton's light is the only bold element, and the readouts sit in the four corners. */
+:root{
+  color-scheme:dark;
+  --hall:#110b14; --wing:#24141d; --lamp:#f0c779; --ivory:#f2e9d8; --haze:#a393a0; --line:rgba(242,233,216,.16);
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --body:"Instrument Sans","Avenir Next","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--hall);color:var(--ivory);font-family:var(--body);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cam{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+</style>
+<canvas id="stage" aria-label="Orchestra seating plan seen from the conductor's podium"></canvas>
+<video id="cam" playsinline muted></video>
+
+<style>
+.hud{position:absolute;pointer-events:none;line-height:1.15}
+.eyebrow{font-size:clamp(10px,1.25vw,13px);letter-spacing:.16em;text-transform:uppercase;color:var(--haze);font-weight:500}
+#piece{left:clamp(16px,3vw,40px);top:clamp(14px,3vh,32px)}
+#piece h1{margin:.12em 0 .3em;font:italic 500 clamp(26px,4.4vw,56px)/1 var(--display);letter-spacing:-.01em;text-wrap:balance}
+#where{font-size:clamp(11px,1.3vw,14px);color:var(--haze);font-variant-numeric:tabular-nums}
+#prog{width:clamp(110px,16vw,220px);height:1px;background:var(--line);margin-top:8px}
+#prog i{display:block;height:100%;width:0;background:var(--lamp)}
+#tempo{right:clamp(16px,3vw,40px);top:clamp(14px,3vh,32px);text-align:right}
+#bpm{font:500 clamp(24px,3.8vw,48px)/1 var(--display);font-variant-numeric:tabular-nums;margin:.14em 0 .1em}
+#bpm small{font:500 .32em/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--haze)}
+#term{font:italic 500 clamp(13px,1.6vw,19px)/1.2 var(--display);color:var(--haze)}
+#menu{pointer-events:auto;margin-top:12px;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--haze);cursor:pointer}
+#dyn{left:clamp(16px,3vw,40px);bottom:clamp(14px,3vh,30px)}
+#mark{font:italic 700 clamp(44px,8vw,104px)/.9 var(--display);color:var(--lamp);min-width:1.6em}
+#hint{left:50%;top:17%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;font:italic 500 clamp(16px,2.3vw,28px)/1.25 var(--display);text-wrap:balance;transition:opacity .35s}
+</style>
+<div class="hud" id="piece">
+  <div class="eyebrow">Beethoven · Symphony No. 9</div>
+  <h1>Ode to Joy</h1>
+  <div id="where">Bar 1 of 65 · Cellos and basses alone</div>
+  <div id="prog"><i id="progfill"></i></div>
+</div>
+<div class="hud" id="tempo">
+  <div class="eyebrow">Tempo</div>
+  <div id="bpm"><span id="bpmn">108</span> <small>bpm</small></div>
+  <div id="term">Moderato</div>
+  <button id="menu" type="button">Menu</button>
+</div>
+<div class="hud" id="dyn">
+  <div class="eyebrow">Loudness</div>
+  <div id="mark">mp</div>
+</div>
+<div class="hud" id="hint" aria-live="polite"></div>
+
+<style>
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(17,11,20,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
+#card{width:min(560px,100%);margin:auto;border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,var(--wing),var(--hall));padding:clamp(20px,4vw,36px);-webkit-user-select:text;user-select:text}
+#card h2{margin:.35em 0 .45em;font:italic 500 clamp(28px,5.2vw,44px)/1.04 var(--display);letter-spacing:-.01em;text-wrap:balance}
+#card p{margin:0 0 1em;font-size:15px;line-height:1.5;color:var(--ivory);max-width:62ch}
+#rules{margin:0 0 1.1em;padding:0;display:grid;gap:9px;border-top:1px solid var(--line);padding-top:14px}
+#rules div{display:grid;grid-template-columns:4.2em 1fr;gap:12px;align-items:baseline}
+#rules dt{font:italic 700 19px/1 var(--display);color:var(--lamp)}
+#rules dd{margin:0;font-size:14px;line-height:1.45;color:var(--ivory)}
+#unitrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;font-size:13px;color:var(--haze)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--haze)}
+.seg button[aria-pressed="true"]{background:var(--ivory);color:var(--hall);font-weight:600}
+#actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{border:1px solid var(--line);border-radius:999px;background:none;padding:13px 22px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.go{background:var(--lamp);border-color:var(--lamp);color:var(--hall)}
+.btn:disabled{opacity:.55;cursor:default}
+#note{margin:14px 0 0;font-size:13px;line-height:1.45;color:var(--haze)}
+#note.err{color:#ffb4a2}
+</style>
+<div id="overlay">
+  <div id="card" role="dialog" aria-labelledby="ttl">
+    <div class="eyebrow">Beethoven · Symphony No. 9 · Ode to Joy</div>
+    <h2 id="ttl">The orchestra plays when you conduct.</h2>
+    <p id="setup">Stand the phone where its front camera sees you from the waist up, mirror the screen to your TV, and step back to the podium.</p>
+    <dl id="rules">
+      <div><dt>Beat</dt><dd>Move your hand down and up. Each downbeat carries the music one beat forward. Stop, and the orchestra waits for you.</dd></div>
+      <div><dt>Size</dt><dd>Small beats play softly. Large beats play loudly.</dd></div>
+      <div><dt>Cue</dt><dd>Lean your beat to the left to bring out the violins, to the right for the cellos and basses.</dd></div>
+      <div id="rule-lift"><dt>Lift</dt><dd>Hold your other hand high to swell the sound, low to hush it.</dd></div>
+    </dl>
+    <div id="unitrow">
+      <span>One gesture moves the music</span>
+      <span class="seg"><button type="button" id="unit1" aria-pressed="true">one beat</button><button type="button" id="unit2" aria-pressed="false">two beats</button></span>
+    </div>
+    <div id="actions">
+      <button type="button" class="btn go" id="go-cam">Start with camera</button>
+      <button type="button" class="btn" id="go-touch">Conduct by touch</button>
+      <button type="button" class="btn" id="again" hidden>Start the piece over</button>
+    </div>
+    <p id="note"></p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ================= Score: the Ode to Joy theme, D major, 4/4 ================= */
+const MEL_A = [[1,66],[1,66],[1,67],[1,69],[1,69],[1,67],[1,66],[1,64],[1,62],[1,62],[1,64],[1,66]];
+const MEL = [
+  ...MEL_A, [1.5,66],[.5,64],[2,64],
+  ...MEL_A, [1.5,64],[.5,62],[2,62],
+  [1,64],[1,64],[1,66],[1,62], [1,64],[.5,66],[.5,67],[1,66],[1,62], [1,64],[.5,66],[.5,67],[1,66],[1,64], [1,62],[1,64],[1,57],[2,66],
+  [1,66],[1,67],[1,69], [1,69],[1,67],[1,66],[1,64], [1,62],[1,62],[1,64],[1,66], [1.5,64],[.5,62],[2,62]
+];
+const HARM = [
+  ['D',4],['A7',4],['D',4],['D',2],['A',2],
+  ['D',4],['A7',4],['D',4],['A7',2],['D',2],
+  ['A',2],['D',2],['A',2],['D',2],['A',2],['F#7',2],['Bm',1],['E7',1],['A',2],
+  ['D',4],['A7',4],['D',4],['A7',2],['D',2]
+];
+const CH = {
+  'D':  {b:38, v:[57,62,66], t:50},
+  'A':  {b:45, v:[57,61,64], t:45},
+  'A7': {b:45, v:[55,61,64], t:45},
+  'F#7':{b:46, v:[54,61,64]},
+  'Bm': {b:47, v:[54,59,62]},
+  'E7': {b:40, v:[56,59,62]}
+};
+const SECTIONS = ['vn','va','vc','ww','br','tp'];
+const STATEMENTS = ['Cellos and basses alone','Violas take the theme','Violins enter','Full orchestra','Final chord'];
+const THEME = 64, FINAL_BEAT = THEME * 4, TOTAL = FINAL_BEAT + 4, BARS = TOTAL / 4;
+
+function buildScore(){
+  const ev = [];
+  const add = (beat, dur, sec, midi, vel, tim) => ev.push({beat, dur, sec, midi, vel, tim});
+  const mel = []; let b = 0;
+  MEL.forEach(([d, m], i) => {
+    const next = MEL[i + 1];
+    mel.push({b, m, d: next && next[1] === m ? d - Math.min(.14, d * .25) : d});   // re-bow repeated notes
+    b += d;
+  });
+  const segs = []; b = 0;
+  for (const [c, d] of HARM){ segs.push({b, d, c: CH[c]}); b += d; }
+  const chordAt = beat => segs.find(s => beat >= s.b && beat < s.b + s.d).c;
+
+  for (let k = 0; k < 4; k++){
+    const o = k * THEME;
+    if (k === 0){
+      for (const n of mel){ add(o+n.b, n.d, 'vc', n.m-12, .9, 'str'); add(o+n.b, n.d, 'vc', n.m-24, .55, 'str'); }
+    } else if (k === 1){
+      for (const n of mel) add(o+n.b, n.d, 'va', n.m, .95, 'str');
+      for (const s of segs){
+        add(o+s.b, s.d, 'vc', s.c.b+12, .65, 'str');
+        add(o+s.b, s.d, 'ww', s.c.v[0]-12, .5, 'cl'); add(o+s.b, s.d, 'ww', s.c.v[1]-12, .45, 'cl');
+      }
+    } else if (k === 2){
+      for (const n of mel){ add(o+n.b, n.d, 'vn', n.m+12, .95, 'str'); add(o+n.b, n.d, 'ww', n.m, .55, 'cl'); }
+      for (const s of segs){
+        for (const v of s.c.v) add(o+s.b, s.d, 'va', v, .5, 'str');
+        add(o+s.b, s.d, 'vc', s.c.b+12, .7, 'str'); add(o+s.b, s.d, 'vc', s.c.b, .5, 'str');
+      }
+    } else {
+      for (const n of mel){
+        add(o+n.b, n.d, 'vn', n.m+12, 1, 'str'); add(o+n.b, n.d, 'ww', n.m+24, .34, 'fl');
+        add(o+n.b, n.d, 'br', n.m, .8, 'brs');
+      }
+      for (const s of segs) for (const v of s.c.v) add(o+s.b, s.d, 'br', v-12, .5, 'brs');
+      for (let i = 0; i < THEME; i++){
+        const c = chordAt(i);
+        for (const v of c.v) add(o+i, .82, 'va', v, .55, 'str');
+        add(o+i, .9, 'vc', c.b+12, .8, 'str'); add(o+i, .9, 'vc', c.b, .6, 'str');
+        if (i % 2 === 0 && c.t) add(o+i, 0, 'tp', c.t, i % 4 === 0 ? .85 : .6);
+      }
+    }
+  }
+  const f = FINAL_BEAT;
+  [[ 'vc',38,.8,'str'],['vc',50,.8,'str'],['va',57,.6,'str'],['va',62,.6,'str'],['va',66,.6,'str'],
+   ['vn',74,1,'str'],['vn',81,.8,'str'],['ww',86,.35,'fl'],['ww',78,.4,'fl'],
+   ['br',50,.6,'brs'],['br',62,.75,'brs'],['br',66,.7,'brs'],['br',69,.7,'brs']]
+    .forEach(([s, m, v, t]) => add(f, 4, s, m, v, t));
+  for (let i = 0; i < 14; i++) add(f + i * .25, 0, 'tp', 50, i === 0 ? .9 : .32 + i * .03);
+  ev.sort((x, y) => x.beat - y.beat);
+  return ev;
+}
+const SCORE = buildScore();
+
+/* ================= Sound: a small synthesized orchestra ================= */
+let AC = null, master, revIn, analyser, noiseBuf, applauseBuf;
+const bus = {}, lfo = {};
+const BASE = {vn:1, va:.8, vc:1.05, ww:.9, br:.95, tp:1.15};
+const SEND = {vn:.32, va:.32, vc:.24, ww:.4, br:.38, tp:.45};
+
+function makeIR(seconds){
+  const sr = AC.sampleRate, len = sr * seconds | 0, buf = AC.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++){
+    const d = buf.getChannelData(c); let y = 0;
+    for (let i = 0; i < len; i++){
+      const t = i / len, a = .9 - .78 * t;                       // the tail darkens as it fades
+      y += ((Math.random() * 2 - 1) - y) * a;
+      d[i] = y * Math.pow(1 - t, 2) * Math.exp(-t * 2.4);
+    }
+  }
+  return buf;
+}
+function makeApplause(){
+  const sr = AC.sampleRate, len = sr * 6.5 | 0, buf = AC.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++){
+    const d = buf.getChannelData(c);
+    for (let n = 0; n < 5200; n++){
+      const t0 = Math.random() * 6;
+      if (Math.random() > Math.min(1, t0 / .5) * Math.pow(1 - t0 / 6.1, 1.3)) continue;
+      const s = t0 * sr | 0, L = (.006 + Math.random() * .01) * sr | 0, amp = .25 + Math.random() * .6;
+      for (let i = 0; i < L && s + i < len; i++) d[s + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (L * .3));
+    }
+  }
+  return buf;
+}
+function initAudio(){
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  AC = new Ctor({latencyHint: 'interactive'});
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -15; comp.knee.value = 12; comp.ratio.value = 3.5; comp.attack.value = .008; comp.release.value = .25;
+  master = AC.createGain(); master.gain.value = .62;
+  master.connect(comp); comp.connect(AC.destination);
+  analyser = AC.createAnalyser(); analyser.fftSize = 2048; comp.connect(analyser);
+  const pre = AC.createDelay(.1); pre.delayTime.value = .022;
+  const conv = AC.createConvolver(); conv.buffer = makeIR(3);
+  const wet = AC.createGain(); wet.gain.value = 1.1;
+  pre.connect(conv); conv.connect(wet); wet.connect(master); revIn = pre;
+  for (const s of SECTIONS){
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200; f.Q.value = .3;
+    const g = AC.createGain(); g.gain.value = 0;
+    const send = AC.createGain(); send.gain.value = SEND[s];
+    f.connect(g); g.connect(master); g.connect(send); send.connect(revIn);
+    bus[s] = {inp: f, gain: g, filter: f};
+    const o = AC.createOscillator(); o.frequency.value = 5 + Math.random() * .9;
+    const depth = AC.createGain(); depth.gain.value = s === 'br' ? 4 : 8;       // vibrato depth in cents
+    o.connect(depth); o.start(); lfo[s] = depth;
+  }
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * .25 | 0, AC.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  applauseBuf = makeApplause();
+}
+function noteOn(sec, midi, vel, tim, t){
+  const f = mtof(midi), oscs = [];
+  const g = AC.createGain(); g.gain.value = 0;
+  const osc = (type, det) => {
+    const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
+    lfo[sec].connect(o.detune); o.start(t); oscs.push(o); return o;
+  };
+  const lowpass = (freq, q) => { const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq; lp.Q.value = q; lp.connect(g); return lp; };
+  let peak, atk, rel;
+  if (tim === 'str'){
+    const lp = lowpass(clamp(f * 4.5, 700, 7000), .4);
+    osc('sawtooth', -9).connect(lp); osc('sawtooth', 8).connect(lp);
+    peak = .15 * vel; atk = sec === 'vn' ? .08 : .11; rel = .24;
+  } else if (tim === 'fl'){
+    osc('sine', 0).connect(g);
+    const tg = AC.createGain(); tg.gain.value = .22; osc('triangle', 3).connect(tg); tg.connect(g);
+    peak = .2 * vel; atk = .06; rel = .16;
+  } else if (tim === 'cl'){
+    osc('square', 0).connect(lowpass(clamp(f * 3.2, 500, 5000), .5));
+    peak = .085 * vel; atk = .06; rel = .16;
+  } else {
+    const lp = lowpass(f * 1.3, 1.4);
+    lp.frequency.setValueAtTime(f * 1.3, t); lp.frequency.linearRampToValueAtTime(Math.min(f * 5.5, 9000), t + .07);
+    lp.frequency.setTargetAtTime(Math.min(f * 3.4, 7000), t + .07, .15);
+    osc('sawtooth', -4).connect(lp); osc('sawtooth', 5).connect(lp);
+    peak = .12 * vel; atk = .045; rel = .15;
+  }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + atk);
+  g.connect(bus[sec].inp);
+  return {
+    stop(when){
+      const tt = Math.max(when, t + atk);                           // let the attack finish, then fade
+      g.gain.setTargetAtTime(0, tt, rel / 3);
+      for (const o of oscs) o.stop(tt + rel * 1.7 + .05);
+      oscs[0].onended = () => { try { g.disconnect(); for (const o of oscs) lfo[sec].disconnect(o.detune); } catch (e) {} };
+    }
+  };
+}
+function timpani(midi, vel, t){
+  const f = mtof(midi), out = bus.tp.inp;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .045);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.8 * vel, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + 1.3);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.35);
+  const o2 = AC.createOscillator(), g2 = AC.createGain(); o2.frequency.value = f * 1.5;
+  g2.gain.setValueAtTime(.22 * vel, t); g2.gain.exponentialRampToValueAtTime(.0008, t + .5);
+  o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + .55);
+  const n = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain();
+  n.buffer = noiseBuf; nf.type = 'lowpass'; nf.frequency.value = 600;
+  ng.gain.setValueAtTime(.4 * vel, t); ng.gain.exponentialRampToValueAtTime(.001, t + .06);
+  n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t); n.stop(t + .08);
+}
+function applause(){
+  const t = AC.currentTime + .25;
+  const n = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+  n.buffer = applauseBuf; bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = .5; g.gain.value = .32;
+  n.connect(bp); bp.connect(g); g.connect(master); g.connect(revIn); n.start(t);
+}
+
+/* ================= Transport: the music advances one beat per gesture ================= */
+const T = {
+  state: 'idle',            // idle → ready → playing → finished → ready
+  pos: 0, limit: 0, evIdx: 0, active: [],
+  bpm: 108, unit: 1, lastIctus: -1e9, lastNow: 0, catchUp: false, catchTo: 0,
+  wait: 0, presence: 0, dynT: .45, dyn: .45, expr: 1, exprT: 1, emph: .5, emphT: .5, lead: null
+};
+const act = {}, held = {}, glow = {};
+for (const s of SECTIONS){ act[s] = 0; held[s] = 0; glow[s] = 0; }
+const rings = [];
+
+const emphW = s => s === 'vn' ? 1 + (.5 - T.emph) : s === 'vc' ? 1 + (T.emph - .5) : 1 - .3 * Math.abs(T.emph - .5);
+const loudness = () => (.3 + .7 * Math.pow(T.dyn, 1.25)) * T.expr;
+
+function resetPiece(){
+  if (AC) for (const a of T.active) a.v.stop(AC.currentTime);
+  T.active.length = 0; for (const s of SECTIONS) held[s] = 0;
+  T.pos = 0; T.limit = 0; T.evIdx = 0; T.catchUp = false; T.wait = 0; T.bpm = 108; T.lastIctus = -1e9;
+  T.state = 'ready';
+}
+function ictus(amp, x, y){
+  const now = performance.now() / 1000, iv = now - T.lastIctus;
+  if (iv < .2 || !$('overlay').hidden) return;
+  if (T.state === 'ready') T.state = 'playing';
+  if (T.state !== 'playing') return;
+  T.lastIctus = now;
+  if (iv < 2.2) T.bpm = T.bpm * .4 + clamp(60 * T.unit / iv, 36, 220) * .6;
+  T.dynT = T.dynT * .35 + amp * .65;
+  const nb = Math.round(T.pos / T.unit) * T.unit;                  // the beat this gesture belongs to
+  T.limit = Math.min(TOTAL, Math.max(T.limit, nb + T.unit));
+  if (T.limit > FINAL_BEAT) T.limit = TOTAL;                        // the final chord rings out by itself
+  if (T.pos < nb - 1e-6){ T.catchUp = true; T.catchTo = nb; }
+  rings.push({x, y, t: now, amp});
+}
+function fire(e, now){
+  const t = now + .005;
+  if (e.sec === 'tp'){ timpani(e.midi, e.vel, t); act.tp = Math.max(act.tp, e.vel); return; }
+  T.active.push({v: noteOn(e.sec, e.midi, e.vel, e.tim, t), end: e.beat + e.dur, sec: e.sec});
+  held[e.sec]++; act[e.sec] = Math.max(act[e.sec], e.vel);
+}
+function finish(){
+  T.state = 'finished';
+  for (const a of T.active) a.v.stop(AC.currentTime); T.active.length = 0;
+  for (const s of SECTIONS) held[s] = 0;
+  applause();
+  setTimeout(() => { if (T.state === 'finished') resetPiece(); }, 7500);
+}
+function tick(){
+  const now = AC.currentTime, dt = Math.min(.1, now - T.lastNow); T.lastNow = now;
+  let waiting = true;
+  if (T.state === 'playing'){
+    const np = Math.min(T.pos + dt * T.bpm / 60 * (T.catchUp ? 4 : 1.03), T.limit);
+    if (T.catchUp && np >= T.catchTo) T.catchUp = false;
+    while (T.evIdx < SCORE.length){
+      const e = SCORE[T.evIdx];
+      if (e.beat <= np && e.beat < T.limit - 1e-6){ fire(e, now); T.evIdx++; } else break;
+    }
+    T.pos = np;
+    for (let i = T.active.length - 1; i >= 0; i--){
+      const a = T.active[i];
+      // A note that ends on the beat the orchestra is waiting at stays held until the next gesture.
+      if (a.end <= T.pos && (a.end < T.limit - 1e-6 || T.pos >= TOTAL)){ a.v.stop(now); held[a.sec]--; T.active.splice(i, 1); }
+    }
+    waiting = T.pos >= T.limit - 1e-9;
+    if (T.pos >= TOTAL) finish();
+  }
+  T.wait = waiting && T.state !== 'finished' ? T.wait + dt : 0;
+  const pT = T.state === 'playing' && T.wait < .35 ? 1 : 0;
+  T.presence += (pT - T.presence) * (1 - Math.exp(-dt / (pT ? .03 : .45)));
+  T.dyn += (T.dynT - T.dyn) * (1 - Math.exp(-dt / .18));
+  T.expr += (T.exprT - T.expr) * (1 - Math.exp(-dt / .3));
+  T.emph += (T.emphT - T.emph) * (1 - Math.exp(-dt / .35));
+  const loud = loudness();
+  for (const s of SECTIONS){
+    bus[s].gain.gain.setTargetAtTime(BASE[s] * loud * emphW(s) * T.presence, now, .03);
+    if (s !== 'tp') bus[s].filter.frequency.setTargetAtTime(1300 + 6200 * clamp(T.dyn * T.expr, 0, 1), now, .06);
+    act[s] *= Math.exp(-dt / .35);
+    glow[s] = ((held[s] > 0 ? .4 : 0) + .6 * act[s]) * T.presence * clamp(loud * 1.5, .3, 1) * clamp(emphW(s), .6, 1.2);
+  }
+}
+
+/* ================= Reading the conductor ================= */
+// Finds the bottom of each downward stroke: the hand must rise h above its lowest point to confirm it.
+class Stroke {
+  constructor(){ this.dir = 0; this.ext = null; this.top = null; }
+  update(y, h){
+    if (this.ext === null){ this.ext = y; this.top = y; return 0; }
+    if (this.dir >= 0){
+      if (y > this.ext) this.ext = y;
+      else if (this.ext - y > h){ const travel = this.ext - this.top; this.dir = -1; this.ext = y; return travel; }
+    } else {
+      if (y < this.ext) this.ext = y;
+      else if (y - this.ext > h){ this.top = this.ext; this.dir = 1; this.ext = y; }
+    }
+    return 0;
+  }
+}
+const tracks = {}, trails = {};
+// x, y: position on the mirrored picture, 0..1. S: the conductor's shoulder width, in picture heights.
+function feed(id, x, y, S, t, aspect, absoluteCue){
+  let tr = tracks[id];
+  if (!tr) tr = tracks[id] = {det: new Stroke(), x, y, baseX: x, lastBeat: -1e9, seen: t};
+  const dt = Math.min(.2, t - tr.seen); tr.seen = t;
+  tr.x = tr.x * .3 + x * .7; tr.y = tr.y * .3 + y * .7;
+  tr.baseX += (tr.x - tr.baseX) * (1 - Math.exp(-dt / 5));
+  (trails[id] || (trails[id] = [])).push({x: tr.x, y: tr.y, t});
+  const travel = tr.det.update(tr.y, .06 * S);
+  if (travel > .16 * S){
+    tr.lastBeat = t; T.lead = id;
+    ictus(clamp((travel / S - .3) / 1.2, 0, 1), tr.x, tr.y);
+  }
+  if (T.lead === id || !tracks[T.lead])
+    T.emphT = absoluteCue ? tr.x : .5 + .5 * clamp((tr.x - tr.baseX) * aspect / (S * 1.3), -1, 1);
+}
+function drop(id){ delete tracks[id]; }
+
+let poseSeen = -1e9, lastLm = null;
+function processPose(lm, t, aspect){
+  const vis = p => p && (p.visibility === undefined ? 1 : p.visibility);
+  const Ls = lm[11], Rs = lm[12];
+  if (!(vis(Ls) > .5 && vis(Rs) > .5)){ drop('L'); drop('R'); return; }
+  poseSeen = t;
+  const S = Math.max(.05, Math.hypot((Ls.x - Rs.x) * aspect, Ls.y - Rs.y)), shY = (Ls.y + Rs.y) / 2;
+  for (const [id, i] of [['L', 15], ['R', 16]]){
+    const w = lm[i];
+    if (vis(w) > .45 && w.y < shY + 1.35 * S) feed(id, 1 - w.x, w.y, S, t, aspect, false);   // hands at your sides are ignored
+    else drop(id);
+  }
+  // A second hand that is held still shapes the sound by its height.
+  const L = tracks.L, R = tracks.R; let ex = 1;
+  if (L && R){
+    const still = h => t - h.lastBeat > 1.2;
+    const other = still(L) && !still(R) ? L : still(R) && !still(L) ? R : null;
+    if (other) ex = clamp(1 + .4 * (shY - other.y) / S, .6, 1.35);
+  }
+  T.exprT = ex;
+}
+
+/* ---- camera and pose tracking (loaded only when the camera starts) ---- */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const video = $('cam');
+let stream = null, pose = null, makePose = null, lastVT = -1, camOn = false, triedCPU = false;
+
+async function startCamera(say){
+  if (!stream){
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 30}}});
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!pose){
+    say('Loading the motion tracker. This takes a few seconds the first time.');
+    const vision = await import(MP + '/vision_bundle.mjs');
+    const files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+    makePose = delegate => vision.PoseLandmarker.createFromOptions(files, {
+      baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: 'VIDEO', numPoses: 1,
+      minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5
+    });
+    try { pose = await makePose('GPU'); } catch (e) { triedCPU = true; pose = await makePose('CPU'); }
+  }
+  if (!camOn){ camOn = true; requestAnimationFrame(camLoop); }
+}
+function stopCamera(){
+  camOn = false; lastLm = null; drop('L'); drop('R'); T.exprT = 1;
+  if (stream){ for (const tr of stream.getTracks()) tr.stop(); stream = null; video.srcObject = null; }
+}
+function camLoop(){
+  if (!camOn) return;
+  if (pose && video.readyState >= 2 && video.currentTime !== lastVT){
+    lastVT = video.currentTime;
+    let res = null;
+    try { res = pose.detectForVideo(video, performance.now()); }
+    catch (e) {
+      if (!triedCPU){ triedCPU = true; const old = pose; pose = null; makePose('CPU').then(p => { pose = p; try { old.close(); } catch (x) {} }).catch(() => {}); }
+    }
+    lastLm = res && res.landmarks && res.landmarks[0] || null;
+    if (lastLm) processPose(lastLm, performance.now() / 1000, video.videoWidth / video.videoHeight);
+    else { drop('L'); drop('R'); }
+  }
+  requestAnimationFrame(camLoop);
+}
+
+/* ---- touch and mouse: the finger is the baton ---- */
+const stage = $('stage');
+let down = false;
+function touchFeed(e){
+  const r = stage.getBoundingClientRect();
+  feed('touch', (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, .2, performance.now() / 1000, r.width / r.height, true);
+}
+stage.addEventListener('pointerdown', e => { if (!mode) return; down = true; touchFeed(e); });
+stage.addEventListener('pointermove', e => { if (mode && (down || e.pointerType === 'mouse')) touchFeed(e); });
+for (const n of ['pointerup', 'pointercancel', 'pointerleave'])
+  stage.addEventListener(n, e => { down = false; if (e.pointerType !== 'mouse') drop('touch'); });
+
+/* ================= The stage ================= */
+const g = stage.getContext('2d'), bgLayer = document.createElement('canvas');
+let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, seats = [], labels = [];
+const K = .7, ROW = r => .3 + .116 * r;
+const PLAN = [
+  {sec:'vn', rows:[0,1,2], a0:177, a1:123, label:'Violins', la:150, lr:-.62},
+  {sec:'va', rows:[0,1,2], a0:117, a1:63,  label:'Violas', la:90, lr:-.62},
+  {sec:'vc', rows:[0,1,2], a0:57,  a1:3,   label:'Cellos · Basses', la:30, lr:-.62},
+  {sec:'ww', rows:[3], a0:126, a1:54, label:'Woodwinds', la:90, lr:3.5},
+  {sec:'br', rows:[4], a0:130, a1:50, label:'Brass', la:90, lr:4.5},
+  {sec:'tp', rows:[5], a0:99,  a1:81, label:'Timpani', la:90, lr:5.5}
+];
+const polar = (rad, deg) => [cx + rad * Math.cos(deg * Math.PI / 180), cy - rad * Math.sin(deg * Math.PI / 180) * K];
+
+function layout(){
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = stage.clientWidth; H = stage.clientHeight;
+  stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr);
+  R = Math.min(W * .85, H * .72 / (K * .93));
+  cx = W / 2; cy = H - Math.max(H * .05, (H - R * K * .93) / 2 - H * .1);
+  seats = []; labels = [];
+  for (const p of PLAN){
+    for (const r of p.rows){
+      const rad = R * ROW(r), n = Math.max(2, Math.round(rad * (p.a0 - p.a1) * Math.PI / 180 / (R * .074)));
+      for (let j = 0; j < n; j++){
+        const [x, y] = polar(rad, p.a0 - (p.a0 - p.a1) * (j + .5) / n);
+        seats.push({sec: p.sec, x, y, ph: Math.random() * 6.28});
+      }
+    }
+    const [lx, ly] = polar(R * ROW(p.lr), p.la);
+    labels.push({sec: p.sec, text: p.label.toUpperCase(), x: lx, y: ly});
+  }
+  bgLayer.width = stage.width; bgLayer.height = stage.height;
+  const b = bgLayer.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+  b.fillStyle = '#110b14'; b.fillRect(0, 0, W, H);
+  let gr = b.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
+  gr.addColorStop(0, 'rgba(240,199,121,.17)'); gr.addColorStop(.55, 'rgba(120,58,70,.12)'); gr.addColorStop(1, 'rgba(17,11,20,0)');
+  b.save(); b.translate(cx, cy); b.scale(1, K); b.translate(-cx, -cy); b.fillStyle = gr; b.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4); b.restore();
+  b.strokeStyle = 'rgba(242,233,216,.075)'; b.lineWidth = 1;
+  for (let r = 0; r <= 5; r++){ b.beginPath(); b.ellipse(cx, cy, R * ROW(r), R * ROW(r) * K, 0, Math.PI, 2 * Math.PI); b.stroke(); }
+  b.fillStyle = 'rgba(240,199,121,.5)'; b.beginPath(); b.ellipse(cx, cy, R * .026, R * .026 * K, 0, 0, 6.3); b.fill();
+}
+window.addEventListener('resize', layout);
+
+function draw(){
+  const now = performance.now() / 1000;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.drawImage(bgLayer, 0, 0, W, H);
+  const r0 = clamp(R * .011, 2.2, 7), TAU = 6.2832;
+
+  for (const s of SECTIONS){
+    const lv = clamp(glow[s], 0, 1), mine = seats.filter(q => q.sec === s);
+    g.fillStyle = 'rgba(242,233,216,.26)';
+    g.beginPath(); for (const q of mine){ g.moveTo(q.x + r0, q.y); g.arc(q.x, q.y, r0, 0, TAU); } g.fill();
+    if (lv > .02){
+      g.fillStyle = `rgba(240,199,121,${(.17 * lv).toFixed(3)})`;
+      g.beginPath(); for (const q of mine){ g.moveTo(q.x + r0 * 3.4, q.y); g.arc(q.x, q.y, r0 * 3.4, 0, TAU); } g.fill();
+      for (const q of mine){
+        g.fillStyle = `rgba(255,226,164,${(lv * (.8 + .2 * Math.sin(now * 5 + q.ph))).toFixed(3)})`;
+        g.beginPath(); g.arc(q.x, q.y, r0 * (1 + .4 * lv), 0, TAU); g.fill();
+      }
+    }
+  }
+  g.font = `500 ${clamp(R * .017, 8, 12)}px "Instrument Sans","Helvetica Neue",Arial,sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const l of labels){ g.fillStyle = `rgba(163,147,160,${(.55 + .45 * clamp(glow[l.sec], 0, 1)).toFixed(3)})`; g.fillText(l.text, l.x, l.y); }
+
+  // the baton's light
+  g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const id in trails){
+    const tr = trails[id];
+    while (tr.length && now - tr[0].t > .5) tr.shift();
+    if (!tr.length){ delete trails[id]; continue; }
+    for (let i = 1; i < tr.length; i++){
+      const a = 1 - (now - tr[i].t) / .5;
+      g.strokeStyle = `rgba(255,222,160,${(.55 * a).toFixed(3)})`; g.lineWidth = 2 + 9 * a * a;
+      g.beginPath(); g.moveTo(tr[i-1].x * W, tr[i-1].y * H); g.lineTo(tr[i].x * W, tr[i].y * H); g.stroke();
+    }
+    const h = tr[tr.length - 1], age = now - h.t;
+    if (age < .3){
+      const hr = Math.max(14, R * .04), gr = g.createRadialGradient(h.x * W, h.y * H, 0, h.x * W, h.y * H, hr);
+      gr.addColorStop(0, `rgba(255,240,205,${(.95 * (1 - age / .3)).toFixed(3)})`); gr.addColorStop(1, 'rgba(240,199,121,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(h.x * W, h.y * H, hr, 0, TAU); g.fill();
+    }
+  }
+  for (let i = rings.length - 1; i >= 0; i--){
+    const q = rings[i], a = (now - q.t) / .55;
+    if (a >= 1){ rings.splice(i, 1); continue; }
+    g.strokeStyle = `rgba(240,199,121,${(.7 * (1 - a)).toFixed(3)})`; g.lineWidth = 2;
+    g.beginPath(); g.arc(q.x * W, q.y * H, Math.max(18, R * .03) + R * .1 * (.5 + q.amp) * a, 0, TAU); g.stroke();
+  }
+  g.globalCompositeOperation = 'source-over';
+
+  if (camOn && video.videoWidth){
+    const asp = video.videoWidth / video.videoHeight;
+    const pw = asp >= 1 ? clamp(W * .2, 110, 230) : clamp(W * .22, 84, 150), ph = pw / asp, px = W - pw - 16, py = H - ph - 16;
+    g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
+    g.translate(px + pw, py); g.scale(-1, 1); g.globalAlpha = .8; g.drawImage(video, 0, 0, pw, ph); g.globalAlpha = 1;
+    if (lastLm){
+      g.strokeStyle = 'rgba(242,233,216,.85)'; g.lineWidth = 2; g.beginPath();
+      for (const chain of [[15,13,11,12,14,16]]) chain.forEach((i, k) => { const p = lastLm[i]; k ? g.lineTo(p.x * pw, p.y * ph) : g.moveTo(p.x * pw, p.y * ph); });
+      g.stroke(); g.fillStyle = '#f0c779';
+      for (const i of [15, 16]){ g.beginPath(); g.arc(lastLm[i].x * pw, lastLm[i].y * ph, 4.5, 0, TAU); g.fill(); }
+    }
+    g.restore(); g.strokeStyle = 'rgba(242,233,216,.3)'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, pw, ph);
+  }
+  hud(now);
+  requestAnimationFrame(draw);
+}
+
+/* ================= Readouts ================= */
+const TERMS = [[60,'Largo'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[999,'Presto']];
+const MARKS = ['pp','p','mp','mf','f','ff'];
+let hudAt = 0, mode = null;
+function setText(el, s){ if (el.textContent !== s) el.textContent = s; }
+function hud(now){
+  if (now - hudAt < .1) return; hudAt = now;
+  const bpm = Math.round(T.bpm);
+  setText($('bpmn'), String(bpm));
+  setText($('term'), TERMS.find(q => bpm < q[0])[1]);
+  setText($('mark'), MARKS[clamp(Math.floor(clamp(loudness(), 0, .999) * 6), 0, 5)]);
+  const bar = clamp(Math.floor(T.pos / 4) + 1, 1, BARS);
+  setText($('where'), `Bar ${bar} of ${BARS} · ${STATEMENTS[Math.min(4, Math.floor(T.pos / THEME))]}`);
+  $('progfill').style.width = (100 * T.pos / TOTAL).toFixed(1) + '%';
+  let h = '';
+  if (!$('overlay').hidden) h = '';
+  else if (T.state === 'finished') h = 'Bravo!';
+  else if (mode === 'camera' && now - poseSeen > 1.2) h = 'Step into view so the camera sees your shoulders and hands';
+  else if (T.state === 'ready') h = mode === 'camera' ? 'Raise a hand and give the downbeat' : 'Drag down, then up, to give the downbeat';
+  else if (T.state === 'playing' && T.wait > 1.2) h = 'The orchestra is waiting for your beat';
+  setText($('hint'), h); $('hint').style.opacity = h ? 1 : 0;
+}
+
+/* ================= Start, menu, modes ================= */
+const overlay = $('overlay'), note = $('note');
+const embedded = window.self !== window.top;
+const canCam = !embedded && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+if (!canCam){
+  $('go-cam').hidden = true; $('rule-lift').hidden = true; $('go-touch').classList.add('go');
+  $('setup').textContent = 'Here you conduct with a finger on the screen. Mirror the screen to your TV to fill the room.';
+  note.textContent = embedded
+    ? 'The camera is blocked inside this viewer. To conduct with your hands in the air, open this page directly in Safari or Chrome from a web address that starts with https.'
+    : 'This browser offers no camera to the page, so the baton is your finger.';
+}
+const say = (s, err) => { note.textContent = s; note.classList.toggle('err', !!err); };
+let wake = null, ticking = false;
+async function keepAwake(){ try { if (navigator.wakeLock && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (mode) keepAwake(); });
+
+async function begin(m){
+  if (!AC) initAudio();
+  AC.resume();
+  if (!ticking){ ticking = true; T.lastNow = AC.currentTime; setInterval(tick, 20); }
+  const btns = [$('go-cam'), $('go-touch'), $('again')];
+  if (m === 'camera'){
+    btns.forEach(b => b.disabled = true); say('Starting the camera.');
+    try { await startCamera(say); }
+    catch (e) {
+      stopCamera(); btns.forEach(b => b.disabled = false);
+      const why = e && e.name === 'NotAllowedError' ? 'camera access was not allowed' : e && e.name === 'NotFoundError' ? 'no camera was found' : (e && e.message) || 'unknown error';
+      say(`The camera did not start: ${why}. Allow camera access for this page and try again, or conduct by touch.`, true);
+      return;
+    }
+    btns.forEach(b => b.disabled = false); say('');
+  } else stopCamera();
+  mode = m; poseSeen = performance.now() / 1000;
+  if (T.state === 'idle') T.state = 'ready';
+  T.lastIctus = -1e9;
+  $('again').hidden = false; $('go-cam').textContent = 'Continue with camera'; $('go-touch').textContent = canCam ? 'Continue by touch' : 'Continue';
+  overlay.hidden = true; keepAwake();
+}
+$('go-cam').addEventListener('click', () => begin('camera'));
+$('go-touch').addEventListener('click', () => begin('touch'));
+$('again').addEventListener('click', () => { resetPiece(); begin(mode || 'touch'); });
+$('menu').addEventListener('click', () => { overlay.hidden = false; });
+for (const u of [1, 2]) $('unit' + u).addEventListener('click', () => {
+  T.unit = u; $('unit1').setAttribute('aria-pressed', u === 1); $('unit2').setAttribute('aria-pressed', u === 2);
+});
+if (!canCam) $('go-touch').textContent = 'Start conducting';
+
+layout();
+requestAnimationFrame(draw);
+window.__ac = {T, SCORE, ictus, feed, drop, processPose, tracks, level(){ const d = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(d); let p = 0, s = 0; for (const v of d){ p = Math.max(p, Math.abs(v)); s += v * v; } return {peak: p, rms: Math.sqrt(s / d.length)}; }};
+})();
+</script>
+</body>
+</html>
